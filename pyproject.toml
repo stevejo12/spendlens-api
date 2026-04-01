@@ -1,0 +1,11 @@
+[project]
+name = "spendlens"
+version = "0.1.0"
+description = "Transaction classification API using TF-IDF and Logistic Regression"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi",
+  "scikit-learn",
+  "pandas",
+  "joblib",
+]

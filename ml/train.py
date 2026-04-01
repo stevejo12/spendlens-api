@@ -2,8 +2,9 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report
-from app.ml.preprocess import preprocess_batch, clean_text
+from ml.preprocess import preprocess_batch, clean_text
 import pandas as pd
+import joblib
 
 def train():
   # load
@@ -39,6 +40,9 @@ def train():
   X_test_tfidf = vectorizer.transform(X_test)
   predictions = model.predict(X_test_tfidf)
 
+  # save the model into a file
+  joblib.dump(model, 'models/classifier.joblib')
+  joblib.dump(vectorizer, 'models/vectorizer.joblib')
   print(classification_report(Y_test, predictions,zero_division=0))
   # Precision = True Positive / (True Positive + False Positive)
   # Recall = True Positive / (True Positive + False Negative)
