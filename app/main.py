@@ -10,6 +10,10 @@ async def lifespan(app: FastAPI):
   if not os.path.exists("models/classifier.joblib"):
     from ml.train import train
     train()
+
+  app.state._model = joblib.load("models/classifier.joblib")
+  app.state._vectorizer = joblib.load("models/vectorizer.joblib")
+  app.state._scaler = joblib.load("models/scaler.joblib")
   yield
 
 app = FastAPI(lifespan=lifespan)

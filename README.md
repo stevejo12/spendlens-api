@@ -42,8 +42,50 @@ Response
   "confidence": 0.4362
 }
 ```
-(Slightly improving when amount is excluded -> 0.4371)
-(Previous model without amount, it was 0.3747)
+
+### Batch Predict
+````bash
+POST http://localhost:8000/predict/batch
+````
+
+Request:
+````json
+[
+  {"description": "TIM HORTONS #1234", "amount": 7.50},
+  {"description": "WALMART SUPERCNTR #4521", "amount": 12.99},
+  {"description": "WALMART SUPERCNTR #4521", "amount": 349.99}
+]
+````
+
+Response
+```json
+[
+  {
+    "description": "TIM HORTONS #1234",
+    "amount": 7.5,
+    "category": "food",
+    "confidence": 0.4362
+  },
+  {
+    "description": "WALMART SUPERCNTR #4521",
+    "amount": 12.99,
+    "category": "groceries",
+    "confidence": 0.3076
+  },
+  {
+    "description": "WALMART SUPERCNTR #4521",
+    "amount": 349.99,
+    "category": "groceries",
+    "confidence": 0.2871
+  }
+]
+```
+
+````markdown
+### Health Check
+```bash
+GET http://localhost:8000/health
+```
 
 ## Known Limitations
 

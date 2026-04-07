@@ -1,41 +1,31 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel
 from scipy.sparse import hstack
+from typing import List
+from ml.preprocess import clean_text
 from typing import Optional
-import joblib
 
 router = APIRouter()
-
-# Load model and vectorizer
-def get_model():
-  return joblib.load("models/classifier.joblib")
-
-def get_vectorizer():
-  return joblib.load("models/vectorizer.joblib")
-
-def get_scaler():
-  return joblib.load("models/scaler.joblib")
 
 class TransactionRequest(BaseModel):
   description: str
   amount: Optional[float] = None
 
-class PredictionResponse(BaseModel):
+class PredictionResponse(TransactionRequest):
   category: str
   confidence: float
 
 @router.post("/predict")
-def predict(transaction: TransactionRequest):
-  from ml.preprocess import clean_text
+def predict(transaction: TransactionRequest, request: Request):
   # retrieve the models
-  model = get_model()
-  vectorizer = get_vectorizer()
-  scaler = get_scaler()
+  model = request.app.state._model
+  vectorizer = request.app.state._vectorizer
+  scaler = request.app.state._scaler
   
   # transform the description into cleaner description
-  cleaned = clean_text(transaction.description)
+  cleaned_description = clean_text(transaction.description)
   # vectorizer.transform -> takes a text string like "tim hortons" and converts it into a sparse vector of TF-IDF scores
-  tfidf = vectorizer.transform([cleaned])
+  tfidf = vectorizer.transform([cleaned_description])
   
   # include amount as weight for prediction
   amount = [[transaction.amount or 0]]
@@ -46,11 +36,33 @@ def predict(transaction: TransactionRequest):
   # make prediction
   category = model.predict(combined)[0]
   confidence = round(max(model.predict_proba(combined)[0]), 4)
-  return PredictionResponse(category=category, confidence=confidence)
+  return PredictionResponse(category=category, confidence=confidence, description=transaction.description, amount=(transaction.amount or 0))
+
+@router.post("/predict/batch")
+def batch_predict(transactions: List[TransactionRequest], request: Request):
+  model = request.app.state._model
+  vectorizer = request.app.state._vectorizer
+  scaler = request.app.state._scaler
+
+  # extract descriptions
+  cleaned_descriptions = [clean_text(t.description) for t in transactions]
+  tfidf = vectorizer.transform(cleaned_descriptions)
+
+  amounts = [[t.amount or 0] for t in transactions]
+  amounts_scaled = scaler.transform(amounts)
+  combined = hstack([tfidf, amounts_scaled])
+
+  predictions = model.predict(combined)
+  probabilities = model.predict_proba(combined)
+  confidences = [(round(max(probability),4)) for probability in probabilities]
+
+  return [
+    (PredictionResponse(category=prediction, confidence=confidence, description=transaction.description, amount=transaction.amount)) for transaction, prediction, confidence in zip(transactions, predictions, confidences)
+  ]
 
 @router.get("/health")
-def health():
-  model = get_model()
+def health(request: Request):
+  model = request.app.state._model
   return {
     "status": "ok",
     "model": "LogisticRegression",
