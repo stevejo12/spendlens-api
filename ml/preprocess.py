@@ -22,7 +22,3 @@ def clean_text(text: str) -> str:
 # function to process List of texts
 def preprocess_batch(texts: List[str]) -> List[str]:
   return [clean_text(text) for text in texts]
-
-# function to clean up the empty string of texts
-def clean_empty(texts: List[str]) -> List[str]:
-  return [text for text in texts if text.strip() != ""]
